@@ -2,10 +2,10 @@
 name: Android APK Build
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build:
@@ -21,18 +21,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 35
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Unzip Android project
         run: |
           unzip -q FreeCityAndroid.zip -d source
+          test -d source/FreeCityAndroid/app
 
       - name: Build APK
         run: |
-          chmod +x $(find source -name gradlew -type f | head -1)
-          cd "$(dirname "$(find "$GITHUB_WORKSPACE/source" -name gradlew -type f | head -1)")"
-          ./gradlew assembleDebug
+          cd source/FreeCityAndroid
+          gradle --no-daemon --stacktrace assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FreeCity-Android-APK
-          path: source/**/build/outputs/apk/debug/*.apk
+          name: FreeCityAndroid-APK
+          path: source/FreeCityAndroid/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
